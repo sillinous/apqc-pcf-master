@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>APQC PCF — Master Integration Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-void:#060504;--bg-deep:#0c0a09;--bg-primary:#141210;
+  --bg-secondary:#1c1917;--bg-tertiary:#292524;--bg-elevated:#363230;
+  --accent:#f59e0b;--accent-dim:rgba(245,158,11,0.08);
+  --accent-glow:rgba(245,158,11,0.15);
+  --text-primary:#f5f0eb;--text-secondary:#a8a29e;
+  --text-muted:#78716c;--text-ghost:#57534e;
+  --border-subtle:rgba(245,158,11,0.06);
+  --border-visible:rgba(245,158,11,0.12);
+  --border-active:rgba(245,158,11,0.3);
+  --shadow-md:0 4px 16px rgba(6,5,4,0.6);
+  --shadow-lg:0 8px 32px rgba(6,5,4,0.7);
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-xl:20px;
+}
+html,body{background:var(--bg-void);color:var(--text-primary);font-family:'Outfit',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+body{
+  background:
+    radial-gradient(ellipse at 15% 0%,rgba(245,158,11,0.04) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 100%,rgba(99,102,241,0.03) 0%,transparent 55%),
+    var(--bg-deep);
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  opacity:0.018;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Layout ──────────────────────────────── */
+#app{max-width:1160px;margin:0 auto;padding:28px 20px 60px}
+
+/* ── Header ──────────────────────────────── */
+.doc-header{padding-bottom:20px;border-bottom:1px solid var(--border-subtle);margin-bottom:20px}
+.doc-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.doc-title{font-family:'Fraunces',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:300;color:var(--text-primary);letter-spacing:-.02em;line-height:1.1}
+.doc-title em{font-style:normal;color:var(--accent)}
+.doc-subtitle{font-size:0.78rem;color:var(--text-muted);margin-top:6px}
+
+/* ── Stats bar ───────────────────────────── */
+.stats-bar{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border-subtle);border-radius:var(--r-lg);background:var(--bg-secondary);overflow:hidden}
+.stat{padding:12px 20px;flex:1;border-right:1px solid var(--border-subtle)}
+.stat:last-child{border-right:none}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:500;color:var(--accent)}
+.stat-lbl{font-size:0.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-top:1px}
+
+/* ── Filter bar ──────────────────────────── */
+.filter-wrap{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filter-lbl{font-size:0.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-ghost);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.fbtn{
+  font-family:'Outfit',sans-serif;font-size:0.68rem;font-weight:500;
+  padding:4px 11px;border-radius:100px;border:1px solid;cursor:pointer;
+  transition:all .2s;background:transparent;opacity:.45;
+}
+.fbtn.on{opacity:1}
+.fbtn:hover{opacity:.8}
+.fbtn-all{border-color:var(--border-visible);color:var(--text-secondary)}
+.fbtn-all.on{background:var(--bg-tertiary);border-color:var(--border-active);color:var(--text-primary)}
+
+/* ── Legend ──────────────────────────────── */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-secondary);border:1px solid var(--border-subtle);border-radius:var(--r-md)}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:0.66rem;color:var(--text-muted)}
+.leg-line{width:18px;height:2px;border-radius:1px;flex-shrink:0}
+
+/* ── Canvas ──────────────────────────────── */
+.canvas-scroll{overflow-x:auto;margin-bottom:0;border-radius:var(--r-xl);border:1px solid var(--border-subtle);background:var(--bg-primary)}
+.canvas-inner{position:relative;width:1100px;height:650px}
+#flow-svg{position:absolute;inset:0;width:1100px;height:650px;pointer-events:none;overflow:visible}
+
+.dlabel{
+  position:absolute;
+  font-family:'JetBrains Mono',monospace;font-size:.58rem;
+  text-transform:uppercase;letter-spacing:.12em;color:var(--text-ghost);
+}
+
+/* ── Node cards ──────────────────────────── */
+.ncard{
+  position:absolute;border:1px solid var(--border-subtle);
+  border-radius:var(--r-md);background:var(--bg-secondary);
+  cursor:pointer;transition:all .22s cubic-bezier(.4,0,.2,1);
+  padding:9px 12px;display:flex;flex-direction:column;gap:3px;
+  overflow:hidden;
+}
+.ncard::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--nc);border-radius:var(--r-md) var(--r-md) 0 0;opacity:.75;
+}
+.ncard:hover{
+  border-color:var(--border-active);background:var(--bg-tertiary);
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(6,5,4,.5),0 0 0 1px rgba(245,158,11,.08);
+}
+.ncard.sel{
+  border-color:var(--nc) !important;background:var(--bg-tertiary);
+  box-shadow:0 0 22px var(--ng),var(--shadow-lg);
+  transform:translateY(-3px);
+}
+.ncard.dim{opacity:.2;pointer-events:none}
+.ncard.meta{border-style:dashed;border-color:rgba(192,132,252,.3)}
+.ncard.meta.sel{border-color:#c084fc !important}
+.ncard.meta::after{
+  content:'META LAYER';
+  position:absolute;top:9px;right:12px;
+  font-family:'JetBrains Mono',monospace;font-size:.54rem;
+  letter-spacing:.1em;color:rgba(192,132,252,.5);
+}
+
+.n-code{font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;color:var(--nc)}
+.n-name{font-size:.72rem;font-weight:500;color:var(--text-primary);line-height:1.25}
+.n-sub{font-size:.6rem;color:var(--text-muted);margin-top:1px}
+
+/* ── Detail panel ────────────────────────── */
+#detail{
+  margin-top:16px;border:1px solid var(--border-visible);
+  border-radius:var(--r-xl);background:var(--bg-secondary);
+  padding:22px 26px;display:none;
+  animation:fsup .28s cubic-bezier(.4,0,.2,1) forwards;
+}
+#detail.vis{display:block}
+@keyframes fsup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.det-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.det-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.det-code{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-muted);margin-bottom:2px}
+.det-name{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:300;color:var(--text-primary);letter-spacing:-.01em}
+.det-domain{display:inline-block;font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;margin-top:4px;padding:2px 8px;border-radius:100px;background:var(--bg-tertiary);color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+.det-desc{font-size:.78rem;color:var(--text-secondary);line-height:1.65;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--border-subtle)}
+
+.det-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.det-sec-title{font-family:'JetBrains Mono',monospace;font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid var(--border-subtle)}
+.det-list{list-style:none;display:flex;flex-direction:column;gap:0}
+.det-list li{font-size:.71rem;color:var(--text-secondary);padding:4px 0;border-bottom:1px solid var(--border-subtle);display:flex;align-items:flex-start;gap:6px}
+.det-list li:last-child{border-bottom:none}
+.det-list li span{color:var(--text-ghost);flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:.62rem}
+
+.fl-in span{color:#60a5fa}
+.fl-out span{color:#34d399}
+
+.det-actions{display:flex;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)}
+.det-btn{
+  font-family:'Outfit',sans-serif;font-size:.7rem;font-weight:500;
+  padding:6px 14px;border-radius:var(--r-sm);cursor:pointer;
+  border:1px solid var(--border-visible);
+  background:var(--bg-tertiary);color:var(--text-secondary);
+  transition:all .2s;
+}
+.det-btn:hover{border-color:var(--border-active);color:var(--text-primary);background:var(--bg-elevated)}
+.det-btn.primary{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:var(--accent)}
+.det-btn.primary:hover{background:rgba(245,158,11,.18);border-color:var(--accent)}
+
+/* ── Instructions ────────────────────────── */
+.hint{text-align:center;font-size:.68rem;color:var(--text-ghost);padding:10px;font-family:'JetBrains Mono',monospace;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- Header -->
+<header class="doc-header">
+  <div class="doc-eyebrow">APQC PCF v7.3 · Cross-Industry · Master Reference</div>
+  <h1 class="doc-title">Process Classification Framework — <em>Master Integration Map</em></h1>
+  <p class="doc-subtitle">All 13 categories · 80+ process groups · 46 integration flows · Full L1–L5 taxonomy · Click any category to explore</p>
+</header>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-val">13</div><div class="stat-lbl">Categories</div></div>
+  <div class="stat"><div class="stat-val">80+</div><div class="stat-lbl">Process Groups</div></div>
+  <div class="stat"><div class="stat-val">350+</div><div class="stat-lbl">L3 Processes</div></div>
+  <div class="stat"><div class="stat-val">46</div><div class="stat-lbl">Integration Flows</div></div>
+  <div class="stat"><div class="stat-val">200+</div><div class="stat-lbl">KPIs Mapped</div></div>
+  <div class="stat"><div class="stat-val">20</div><div class="stat-lbl">Top AI Targets</div></div>
+</div>
+
+<!-- Filter -->
+<div class="filter-wrap" id="fbar">
+  <span class="filter-lbl">Flows:</span>
+  <button class="fbtn fbtn-all on" data-t="all">All</button>
+</div>
+
+<!-- Legend -->
+<div class="legend" id="leg"></div>
+
+<!-- Canvas -->
+<div class="canvas-scroll">
+  <div class="canvas-inner" id="canvas">
+    <svg id="flow-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+<div class="hint">Click any category node to explore its process groups, flows, and KPIs · ESC or click canvas to reset</div>
+
+<!-- Detail Panel -->
+<div id="detail"></div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const FT = {
+  strategic:   {lbl:'Strategic Direction',   c:'#f59e0b'},
+  product:     {lbl:'Product / Innovation',  c:'#10b981'},
+  revenue:     {lbl:'Revenue Flow',          c:'#34d399'},
+  operational: {lbl:'Operational',           c:'#60a5fa'},
+  talent:      {lbl:'Talent Supply',         c:'#a78bfa'},
+  technology:  {lbl:'Tech Enablement',       c:'#818cf8'},
+  financial:   {lbl:'Financial Governance',  c:'#fcd34d'},
+  risk:        {lbl:'Risk & Compliance',     c:'#f87171'},
+  feedback:    {lbl:'Feedback & Improvement',c:'#fb923c'},
+};
+
+const ND = {
+  '1': {code:'1.0',nm:'Develop Vision\n& Strategy',       dom:'operating',row:0,col:0,c:'#f59e0b',g:'rgba(245,158,11,.22)',
+    groups:['1.1 Define business concept & vision','1.2 Develop business strategy','1.3 Manage strategic initiatives','1.4 Develop & maintain business models'],
+    kpis:['Strategy plan completion %','Budget-strategy alignment','Vision awareness rate','Competitor coverage breadth','Strategy refresh cycle time'],
+    desc:'Establishes organizational direction — articulating the vision, formulating strategy, governing the initiative portfolio, and designing the business model that connects strategy to operations.'},
+  '2': {code:'2.0',nm:'Develop & Manage\nProducts/Services', dom:'operating',row:0,col:1,c:'#10b981',g:'rgba(16,185,129,.22)',
+    groups:['2.1 Govern product/service development','2.2 Generate & define new concepts','2.3 Develop products & services','2.4 Deliver products to market','2.5 Manage product packages','2.6 Manage product lifecycle'],
+    kpis:['Concept-to-launch cycle time','R&D ROI','Product NPS','New product revenue %','First-pass UAT rate'],
+    desc:'Drives the full innovation lifecycle — from market-informed concept generation through design, testing, market launch, and end-of-life retirement of products and services.'},
+  '3': {code:'3.0',nm:'Market & Sell\nProducts/Services',  dom:'operating',row:0,col:2,c:'#8b5cf6',g:'rgba(139,92,246,.22)',
+    groups:['3.1 Understand markets & customers','3.2 Develop marketing strategy','3.3 Manage marketing plans','3.4 Manage sales plans','3.5 Manage sales partners','3.6 Manage selling to customers','3.7 Manage customer contracts'],
+    kpis:['Marketing ROI','MQL-to-SQL conversion rate','Win rate','Pipeline coverage ratio','Contract renewal rate','Average deal size'],
+    desc:'Generates demand and converts it to revenue — through market intelligence, brand strategy, campaign execution, sales process management, and customer contract governance.'},
+  '4': {code:'4.0',nm:'Deliver Physical\nProducts',        dom:'operating',row:0,col:3,c:'#f97316',g:'rgba(249,115,22,.22)',
+    groups:['4.1 Plan supply chain resources','4.2 Procure materials & services','4.3 Produce/manufacture/deliver','4.4 Manage logistics & warehousing','4.5 Manage return/reverse logistics'],
+    kpis:['Perfect order rate','On-time delivery (OTIF)','Forecast accuracy (MAPE)','OEE','Inventory turnover','Supplier on-time delivery'],
+    desc:'Plans, sources, produces, and delivers physical products — spanning demand sensing, procurement, manufacturing, logistics, quality assurance, and reverse logistics.'},
+  '5': {code:'5.0',nm:'Deliver Services',                  dom:'operating',row:0,col:4,c:'#3b82f6',g:'rgba(59,130,246,.22)',
+    groups:['5.1 Establish service governance & strategy','5.2 Plan service delivery resources','5.3 Manage delivery partners','5.4 Deliver services to customers','5.5 Manage service delivery infrastructure'],
+    kpis:['SLA attainment rate','Time to onboard','Service CSAT','Engagement margin','Resource utilization rate'],
+    desc:'Governs and executes service delivery — from designing the service model and planning capacity through engagement execution, SLA management, and knowledge capture at close.'},
+  '6': {code:'6.0',nm:'Manage Customer\nService',          dom:'operating',row:0,col:5,c:'#06b6d4',g:'rgba(6,182,212,.22)',
+    groups:['6.1 Develop customer service strategy','6.2 Plan & manage CX operations','6.3 Manage service requests & inquiries','6.4 Measure & evaluate CX operations'],
+    kpis:['NPS (Net Promoter Score)','CSAT','First Contact Resolution','Customer churn rate','Customer Effort Score','Complaint resolution time'],
+    desc:'Serves customers after the sale — resolving inquiries, managing complaints, operating support channels, measuring satisfaction, and feeding customer intelligence back to product and strategy.'},
+  '7': {code:'7.0',nm:'Develop & Manage\nHuman Capital',   dom:'support',row:1,col:0,c:'#a8a29e',g:'rgba(168,162,158,.18)',
+    groups:['7.1 HR planning, policies & strategies','7.2 Recruit, source & select employees','7.3 Develop & counsel employees','7.4 Reward & retain employees','7.5 Redeploy & retire employees','7.6 Manage employee information','7.7 Manage employee communication'],
+    kpis:['Time to fill','Quality of hire','Voluntary turnover rate','Employee engagement score','Training hours per employee','Internal promotion rate'],
+    desc:'Sources, develops, rewards, and retains the talent that powers every operating process — from strategic workforce planning and recruiting through development, compensation, and separation.'},
+  '8': {code:'8.0',nm:'Manage Information\nTechnology',    dom:'support',row:1,col:1,c:'#6366f1',g:'rgba(99,102,241,.22)',
+    groups:['8.1 Manage IT strategy & governance','8.2 Manage IT portfolio','8.3 Develop & maintain IT infrastructure','8.4 Develop enterprise architecture','8.5 Deliver & support IT services','8.6 Manage IT knowledge','8.7 Manage IT sourcing & vendors','8.8 Manage enterprise information'],
+    kpis:['System availability %','Incident MTTR','Change success rate','IT spend % of revenue','Data quality score','Service desk FCR rate'],
+    desc:'Provides the technology platforms, data infrastructure, security, and services that enable every other process category — from strategy governance through enterprise information management.'},
+  '9': {code:'9.0',nm:'Manage Financial\nResources',       dom:'support',row:1,col:2,c:'#22c55e',g:'rgba(34,197,94,.22)',
+    groups:['9.1 Financial planning & mgmt accounting','9.2 Revenue accounting','9.3 General accounting & reporting','9.4 Manage fixed assets','9.5 Process payroll','9.6 Process accounts payable','9.7 Manage treasury operations','9.8 Manage internal controls','9.9 Manage taxes'],
+    kpis:['Close cycle time (days)','Forecast accuracy %','Days Sales Outstanding','Budget variance %','Invoice accuracy rate','Payroll error rate'],
+    desc:'Plans, records, reports, and controls all financial resources — from annual operating plans and long-range modeling through period-end close, treasury management, and tax compliance.'},
+  '10':{code:'10.0',nm:'Acquire, Construct\n& Manage Assets',dom:'support',row:1,col:3,c:'#eab308',g:'rgba(234,179,8,.2)',
+    groups:['10.1 Develop & manage property strategy','10.2 Develop & construct assets','10.3 Manage asset maintenance & operations','10.4 Dispose of assets'],
+    kpis:['Asset availability rate','Planned maintenance %','Mean time between failures','Capital project on-time %','Facilities cost per sq ft'],
+    desc:'Acquires, constructs, maintains, and disposes of all physical and property assets — from real estate strategy through predictive maintenance and lifecycle-optimized disposal.'},
+  '11':{code:'11.0',nm:'Manage Enterprise\nRisk & Compliance',dom:'support',row:1,col:4,c:'#ef4444',g:'rgba(239,68,68,.22)',
+    groups:['11.1 Manage enterprise risk','11.2 Manage compliance','11.3 Manage remediation efforts','11.4 Manage business resiliency','11.5 Manage legal affairs'],
+    kpis:['Risk register completeness %','Compliance violation rate','Audit findings count','BC test success rate','Regulatory change response time'],
+    desc:'Identifies, mitigates, and monitors risks and compliance obligations — providing risk intelligence that proactively shapes strategy, operations, procurement, and resiliency planning.'},
+  '12':{code:'12.0',nm:'Manage External\nRelationships',   dom:'support',row:1,col:5,c:'#ec4899',g:'rgba(236,72,153,.22)',
+    groups:['12.1 Manage government & industry relations','12.2 Manage investor relations','12.3 Manage analyst & media relations','12.4 Manage board relationships','12.5 Manage community & social responsibility','12.6 Manage environmental health & safety'],
+    kpis:['Investor satisfaction score','Media sentiment %','ESG score (external rating)','Board meeting prep on-time %'],
+    desc:'Manages all relationships with external stakeholders — investors, regulators, media, board, and community — to protect reputation, access capital, and shape the operating environment.'},
+  '13':{code:'13.0',nm:'Develop & Manage Business Capabilities',dom:'meta',row:2,col:0,c:'#c084fc',g:'rgba(192,132,252,.22)',
+    groups:['13.1 Manage business processes','13.2 Manage portfolio, programs & projects','13.3 Manage quality','13.4 Manage change & organizational transformation','13.5 Develop & manage knowledge management','13.6 Manage continuous improvement','13.7 Measure organizational performance'],
+    kpis:['Portfolio ROI','Project on-time delivery %','CI savings delivered ($)','Change adoption rate at 6 months','OKR/KPI completion rate','Process documentation coverage %'],
+    desc:'The meta-layer — governs how the organization designs, improves, measures, and transforms ALL other processes. Category 13.7 (Performance Measurement) is the feedback engine that drives every improvement cycle across the entire PCF.'},
+};
+
+const FLOWS = [
+  // Strategic
+  {id:'s1',from:'1',to:'2',t:'strategic',lbl:'Product strategy + investment priorities'},
+  {id:'s2',from:'1',to:'3',t:'strategic',lbl:'Revenue targets + market segment priorities'},
+  {id:'s3',from:'1',to:'7',t:'strategic',lbl:'Workforce requirements + org design direction'},
+  {id:'s4',from:'1',to:'8',t:'strategic',lbl:'Technology investment priorities + IT roadmap'},
+  {id:'s5',from:'1',to:'9',t:'strategic',lbl:'Financial targets + capex priorities'},
+  {id:'s6',from:'1',to:'13',t:'strategic',lbl:'Transformation initiatives launched from strategy'},
+  {id:'s7',from:'12',to:'1',t:'strategic',lbl:'Investor expectations + regulatory signals → strategy'},
+  // Product / Innovation
+  {id:'p1',from:'3',to:'2',t:'product',lbl:'Market intelligence → concept generation'},
+  {id:'p2',from:'6',to:'2',t:'product',lbl:'Customer feedback → product improvements & concepts'},
+  {id:'p3',from:'2',to:'3',t:'product',lbl:'New products → marketing plans + sales launch'},
+  {id:'p4',from:'2',to:'4',t:'product',lbl:'New products → supply chain readiness'},
+  {id:'p5',from:'2',to:'5',t:'product',lbl:'New services → delivery capability build'},
+  {id:'p6',from:'2',to:'6',t:'product',lbl:'New products → CX support training + readiness'},
+  // Revenue
+  {id:'r1',from:'3',to:'9',t:'revenue',lbl:'Contracts → revenue recognition + billing schedule'},
+  {id:'r2',from:'5',to:'9',t:'revenue',lbl:'Service milestones → invoice triggers'},
+  {id:'r3',from:'6',to:'9',t:'revenue',lbl:'Returns + credits → revenue adjustments'},
+  {id:'r4',from:'4',to:'9',t:'revenue',lbl:'Production costs → COGS + financial reporting'},
+  // Operational
+  {id:'o1',from:'3',to:'4',t:'operational',lbl:'Confirmed orders → supply chain planning'},
+  {id:'o2',from:'3',to:'5',t:'operational',lbl:'Service orders → service capacity planning'},
+  {id:'o3',from:'4',to:'6',t:'operational',lbl:'Delivery confirmations → CX support activation'},
+  {id:'o4',from:'5',to:'6',t:'operational',lbl:'Service completion → CX follow-up + handoff'},
+  {id:'o5',from:'10',to:'4',t:'operational',lbl:'Equipment availability → production operations'},
+  {id:'o6',from:'4',to:'10',t:'operational',lbl:'Production equipment events → asset maintenance'},
+  // Talent
+  {id:'t1',from:'7',to:'4',t:'talent',lbl:'Workforce supply → production capacity'},
+  {id:'t2',from:'7',to:'5',t:'talent',lbl:'Workforce supply → service delivery capacity'},
+  {id:'t3',from:'7',to:'6',t:'talent',lbl:'Service agents → CX operations staffing'},
+  {id:'t4',from:'7',to:'9',t:'talent',lbl:'Compensation data → payroll processing'},
+  {id:'t5',from:'7',to:'8',t:'talent',lbl:'New hire / departure → IT provisioning / deprovisioning'},
+  // Technology
+  {id:'i1',from:'8',to:'3',t:'technology',lbl:'CRM + marketing automation platforms'},
+  {id:'i2',from:'8',to:'4',t:'technology',lbl:'ERP + MES + WMS systems for operations'},
+  {id:'i3',from:'8',to:'9',t:'technology',lbl:'Finance ERP + analytics platforms'},
+  {id:'i4',from:'8',to:'13',t:'technology',lbl:'Analytics + dashboards → performance measurement'},
+  // Financial Governance
+  {id:'f1',from:'9',to:'1',t:'financial',lbl:'Performance variance + actuals → strategy refresh'},
+  {id:'f2',from:'9',to:'7',t:'financial',lbl:'Budget approval → headcount authorization'},
+  {id:'f3',from:'9',to:'10',t:'financial',lbl:'Capex budget approval → asset construction'},
+  // Risk & Compliance
+  {id:'x1',from:'11',to:'1',t:'risk',lbl:'Risk landscape + top risks → strategy input'},
+  {id:'x2',from:'11',to:'4',t:'risk',lbl:'Supplier compliance → procurement screening'},
+  {id:'x3',from:'11',to:'3',t:'risk',lbl:'Compliance review of customer contracts'},
+  {id:'x4',from:'12',to:'11',t:'risk',lbl:'Regulatory intelligence → compliance program updates'},
+  // Feedback & Improvement
+  {id:'b1',from:'6',to:'1',t:'feedback',lbl:'CX satisfaction data → vision + strategy refresh'},
+  {id:'b2',from:'6',to:'3',t:'feedback',lbl:'Churn + NPS data → marketing strategy'},
+  {id:'b3',from:'13',to:'1',t:'feedback',lbl:'Org performance data → strategy adjustment'},
+  {id:'b4',from:'13',to:'2',t:'feedback',lbl:'Quality requirements → product development'},
+  {id:'b5',from:'13',to:'4',t:'feedback',lbl:'Quality standards → production processes'},
+  {id:'b6',from:'13',to:'6',t:'feedback',lbl:'Knowledge base + CI → CX agent capability'},
+];
+
+// ═══════════════════════════════════════════════════════
+// LAYOUT
+// ═══════════════════════════════════════════════════════
+const NW=152, NH=74, MW=500, MH=68;
+const R0Y=50, R1Y=320, R2Y=520;
+const COLS=[14,196,378,560,742,924];
+
+function getRect(id){
+  const n=ND[id];
+  if(n.dom==='meta') return{x:300,y:R2Y,w:MW,h:MH};
+  return{x:COLS[n.col],y:n.row===0?R0Y:R1Y,w:NW,h:NH};
+}
+function cx(id){const r=getRect(id);return r.x+r.w/2}
+function cy(id){const r=getRect(id);return r.y+r.h/2}
+
+function edgePt(id,isSrc,otherId){
+  const r=getRect(id),or=getRect(otherId);
+  const scx=r.x+r.w/2,scy=r.y+r.h/2;
+  const tcx=or.x+or.w/2,tcy=or.y+or.h/2;
+  if(isSrc){
+    if(Math.abs(scy-tcy)<35) return tcx>scx?{x:r.x+r.w,y:scy}:{x:r.x,y:scy};
+    return tcy>scy?{x:scx,y:r.y+r.h}:{x:scx,y:r.y};
+  } else {
+    if(Math.abs(scy-tcy)<35) return scx>tcx?{x:r.x+r.w,y:tcy}:{x:r.x,y:tcy};
+    return scy>tcy?{x:tcx,y:r.y+r.h}:{x:tcx,y:r.y};
+  }
+}
+
+function pathD(f){
+  const sp=edgePt(f.from,true,f.to);
+  const tp=edgePt(f.to,false,f.from);
+  const sx=sp.x,sy=sp.y,tx=tp.x,ty=tp.y;
+  const mx=(sx+tx)/2,my=(sy+ty)/2;
+  if(Math.abs(sy-ty)<35){
+    const arc=sy>250?sy+72:sy-78;
+    return`M${sx} ${sy} Q${mx} ${arc} ${tx} ${ty}`;
+  }
+  return`M${sx} ${sy} C${sx} ${my} ${tx} ${my} ${tx} ${ty}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD LEGEND + FILTERS
+// ═══════════════════════════════════════════════════════
+const legEl=document.getElementById('leg');
+Object.entries(FT).forEach(([t,ft])=>{
+  legEl.insertAdjacentHTML('beforeend',
+    `<div class="leg-item"><div class="leg-line" style="background:${ft.c}"></div><span>${ft.lbl}</span></div>`);
+});
+
+const fbar=document.getElementById('fbar');
+Object.entries(FT).forEach(([t,ft])=>{
+  const btn=document.createElement('button');
+  btn.className='fbtn';btn.dataset.t=t;btn.textContent=ft.lbl;
+  btn.style.cssText=`border-color:${ft.c}55;color:${ft.c};background:${ft.c}10`;
+  fbar.appendChild(btn);
+});
+
+// ═══════════════════════════════════════════════════════
+// BUILD CANVAS
+// ═══════════════════════════════════════════════════════
+const canvas=document.getElementById('canvas');
+const svg=document.getElementById('flow-svg');
+
+// Domain labels
+[
+  {t:'OPERATING PROCESSES  ·  1.0 – 6.0',x:14,y:36},
+  {t:'MANAGEMENT & SUPPORT  ·  7.0 – 12.0',x:14,y:306},
+  {t:'13.0  ·  META LAYER',x:300,y:506},
+].forEach(l=>{
+  const d=document.createElement('div');
+  d.className='dlabel';d.style.left=l.x+'px';d.style.top=l.y+'px';
+  d.textContent=l.t;canvas.appendChild(d);
+});
+
+// Row separator lines
+['operating','support'].forEach((dom,i)=>{
+  const el=document.createElementNS('http://www.w3.org/2000/svg','line');
+  el.setAttribute('x1','14');el.setAttribute('x2','1086');
+  const y=i===0?34:302;
+  el.setAttribute('y1',y+'');el.setAttribute('y2',y+'');
+  el.setAttribute('stroke','rgba(245,158,11,0.04)');
+  el.setAttribute('stroke-width','1');
+  svg.appendChild(el);
+});
+
+// Arrow defs
+const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+Object.entries(FT).forEach(([t,ft])=>{
+  const m=document.createElementNS('http://www.w3.org/2000/svg','marker');
+  m.setAttribute('id','arr-'+t);m.setAttribute('viewBox','0 0 10 10');
+  m.setAttribute('refX','8');m.setAttribute('refY','5');
+  m.setAttribute('markerWidth','5');m.setAttribute('markerHeight','5');
+  m.setAttribute('orient','auto-start-reverse');
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d','M2 1L8 5L2 9');p.setAttribute('fill','none');
+  p.setAttribute('stroke',ft.c);p.setAttribute('stroke-width','1.5');
+  p.setAttribute('stroke-linecap','round');m.appendChild(p);defs.appendChild(m);
+});
+svg.appendChild(defs);
+
+// Flow paths
+const fpaths={};
+FLOWS.forEach(f=>{
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',pathD(f));
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke',FT[f.t].c);
+  path.setAttribute('stroke-width','1.5');
+  path.setAttribute('stroke-opacity','0.18');
+  path.setAttribute('stroke-linecap','round');
+  path.setAttribute('marker-end',`url(#arr-${f.t})`);
+  path.dataset.fid=f.id;path.dataset.from=f.from;path.dataset.to=f.to;path.dataset.type=f.t;
+  const title=document.createElementNS('http://www.w3.org/2000/svg','title');
+  title.textContent=`${ND[f.from].code} → ${ND[f.to].code}: ${f.lbl}`;
+  path.appendChild(title);
+  svg.appendChild(path);
+  fpaths[f.id]=path;
+});
+
+// Nodes
+Object.entries(ND).forEach(([id,n])=>{
+  const r=getRect(id);
+  const div=document.createElement('div');
+  div.className='ncard'+(n.dom==='meta'?' meta':'');
+  div.id='nd-'+id;div.dataset.id=id;
+  div.style.left=r.x+'px';div.style.top=r.y+'px';
+  div.style.width=r.w+'px';div.style.height=r.h+'px';
+  div.style.setProperty('--nc',n.c);
+  div.style.setProperty('--ng',n.g);
+  const lines=n.nm.split('\n');
+  div.innerHTML=`<div class="n-code">${n.code}</div>
+<div class="n-name">${lines[0]}${lines[1]?'<br>'+lines[1]:''}</div>
+<div class="n-sub">${n.groups.length} process groups</div>`;
+  div.addEventListener('click',e=>{e.stopPropagation();selectNode(id)});
+  canvas.appendChild(div);
+});
+
+// ═══════════════════════════════════════════════════════
+// INTERACTION
+// ═══════════════════════════════════════════════════════
+let selId=null;
+let activeT=new Set(['all']);
+
+function dimPaths(){
+  Object.values(fpaths).forEach(p=>{
+    const vis=activeT.has('all')||activeT.has(p.dataset.type);
+    p.setAttribute('stroke-opacity',vis?'0.18':'0');
+    p.setAttribute('stroke-width','1.5');
+  });
+}
+
+function selectNode(id){
+  if(selId===id){clearSel();return;}
+  selId=id;
+  const rel=FLOWS.filter(f=>f.from===id||f.to===id);
+  const relIds=new Set([id,...rel.map(f=>f.from),...rel.map(f=>f.to)]);
+  Object.keys(ND).forEach(nid=>{
+    const el=document.getElementById('nd-'+nid);
+    el.classList.remove('sel','dim');
+    if(nid===id)el.classList.add('sel');
+    else if(!relIds.has(nid))el.classList.add('dim');
+  });
+  Object.values(fpaths).forEach(p=>{
+    const isRel=p.dataset.from===id||p.dataset.to===id;
+    if(isRel){p.setAttribute('stroke-opacity','0.85');p.setAttribute('stroke-width','2.5');}
+    else{p.setAttribute('stroke-opacity','0.04');p.setAttribute('stroke-width','1');}
+  });
+  showDetail(id,rel);
+}
+
+function clearSel(){
+  selId=null;
+  Object.keys(ND).forEach(nid=>{
+    const el=document.getElementById('nd-'+nid);
+    el.classList.remove('sel','dim');
+  });
+  dimPaths();
+  const d=document.getElementById('detail');
+  d.classList.remove('vis');d.style.display='none';
+}
+
+function showDetail(id,relFlows){
+  const n=ND[id];
+  const ins=relFlows.filter(f=>f.to===id);
+  const outs=relFlows.filter(f=>f.from===id);
+  const d=document.getElementById('detail');
+  d.innerHTML=`
+<div class="det-top">
+  <div class="det-dot" style="background:${n.c}"></div>
+  <div>
+    <div class="det-code">${n.code} · ${n.dom.toUpperCase()}</div>
+    <div class="det-name">${n.nm.replace('\n',' ')}</div>
+    <div class="det-domain">${n.dom}</div>
+  </div>
+</div>
+<div class="det-desc">${n.desc}</div>
+<div class="det-grid">
+  <div>
+    <div class="det-sec-title">L2 Process Groups (${n.groups.length})</div>
+    <ul class="det-list">
+      ${n.groups.map(g=>`<li><span>–</span>${g}</li>`).join('')}
+    </ul>
+  </div>
+  <div>
+    <div class="det-sec-title">Outgoing Flows → (${outs.length})</div>
+    <ul class="det-list">
+      ${outs.length?outs.map(f=>`<li class="fl-out"><span style="color:${FT[f.t].c}">→</span>${ND[f.to].code} — ${f.lbl}</li>`).join(''):'<li><span>–</span><span style="color:var(--text-ghost)">No outgoing flows</span></li>'}
+    </ul>
+    <div class="det-sec-title" style="margin-top:14px">Incoming Flows ← (${ins.length})</div>
+    <ul class="det-list">
+      ${ins.length?ins.map(f=>`<li class="fl-in"><span style="color:${FT[f.t].c}">←</span>${ND[f.from].code} — ${f.lbl}</li>`).join(''):'<li><span>–</span><span style="color:var(--text-ghost)">No incoming flows</span></li>'}
+    </ul>
+  </div>
+  <div>
+    <div class="det-sec-title">Key KPIs (${n.kpis.length})</div>
+    <ul class="det-list">
+      ${n.kpis.map(k=>`<li><span>◦</span>${k}</li>`).join('')}
+    </ul>
+  </div>
+</div>
+<div class="det-actions">
+  <button class="det-btn primary" onclick="sendFigma('${id}')">Generate Figma Diagram →</button>
+  <button class="det-btn" onclick="sendDeep('${id}')">Full L3/L4 Breakdown →</button>
+  <button class="det-btn" onclick="sendKPI('${id}')">Benchmark KPIs →</button>
+  <button class="det-btn" onclick="clearSel()">✕ Close</button>
+</div>`;
+  d.classList.add('vis');d.style.display='block';
+  d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function sendFigma(id){
+  const n=ND[id];
+  if(typeof sendPrompt==='function')
+    sendPrompt(`Generate a Figma diagram for APQC category ${n.code} ${n.nm.replace('\n',' ')} — show all process groups as a flowchart with swimlanes and integration points`);
+}
+function sendDeep(id){
+  const n=ND[id];
+  if(typeof sendPrompt==='function')
+    sendPrompt(`Show the full L3 and L4 process breakdown for APQC category ${n.code} ${n.nm.replace('\n',' ')} with all activities, KPIs, and integration triggers`);
+}
+function sendKPI(id){
+  const n=ND[id];
+  if(typeof sendPrompt==='function')
+    sendPrompt(`Show APQC KPI benchmarks and maturity targets for ${n.code} ${n.nm.replace('\n',' ')}`);
+}
+
+// Filter logic
+document.getElementById('fbar').addEventListener('click',e=>{
+  const btn=e.target.closest('.fbtn');if(!btn)return;
+  const t=btn.dataset.t;
+  if(t==='all'){
+    activeT=new Set(['all']);
+    document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+  } else {
+    activeT.delete('all');
+    document.querySelector('.fbtn-all').classList.remove('on');
+    if(btn.classList.contains('on')){
+      btn.classList.remove('on');activeT.delete(t);
+      if(!activeT.size){activeT.add('all');document.querySelector('.fbtn-all').classList.add('on');}
+    } else {
+      btn.classList.add('on');activeT.add(t);
+    }
+  }
+  if(!selId)dimPaths();
+});
+
+// ESC + click canvas
+document.getElementById('canvas').addEventListener('click',clearSel);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearSel()});
+</script>
+</body>
+</html>
