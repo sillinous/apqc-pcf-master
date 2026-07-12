@@ -171,9 +171,13 @@ The APQC PCF is a free, publicly available framework. Official documentation:
 
 ---
 
+## Contributing
+
+Found a gap in the framework coverage, a bug in the map, or want to extend the Claude skill? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
-MIT — use freely, attribution appreciated.
+[MIT](LICENSE) — use freely, attribution appreciated.
 
 ---
 
