@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APQC PCF — Master Integration Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -107,7 +108,7 @@ body::before{
 .canvas-outer{
   border-radius:var(--r-xl);border:1px solid var(--border-subtle);
   background:var(--bg-primary);overflow:hidden;position:relative;
-  cursor:grab;height:640px;
+  cursor:grab;height:640px;touch-action:none;
   background-image:
     radial-gradient(circle at 20% 15%,rgba(245,158,11,0.025) 0%,transparent 40%),
     radial-gradient(circle at 80% 85%,rgba(99,102,241,0.02) 0%,transparent 40%);
@@ -399,6 +400,55 @@ body::before{
 /* ── SVG animations ──────────────────────── */
 @keyframes dashFlow{to{stroke-dashoffset:-16}}
 @keyframes glowPulse{0%,100%{stroke-opacity:.9}50%{stroke-opacity:1}}
+
+/* ── Mobile / touch layout ───────────────────
+   Below this width, the map trades desktop density for something
+   that's actually usable with a thumb: shorter canvas, stacked
+   header, single-column detail panels, larger tap targets. */
+@media (max-width:720px){
+  #app{padding:16px 12px 40px}
+  .hdr{flex-direction:column;align-items:flex-start;gap:10px}
+  .kbd-hint{display:none}
+  .htitle{font-size:1.3rem}
+  .stats{font-size:.9rem}
+  .stat{padding:8px 10px;min-width:74px}
+  .sv{font-size:.92rem}
+  .toolbar{gap:8px}
+  .search-wrap{flex:1 1 100%}
+  .overlay-group,.zoom-group{flex:1 1 auto}
+  .canvas-outer{height:420px}
+  #minimap{transform:scale(.78);transform-origin:bottom right}
+  .det-2col,.det-3col{grid-template-columns:1fr}
+  .kpi-grid,.kpi-bench-grid{grid-template-columns:1fr}
+  #modal-overlay{padding:16px 10px}
+  #modal-box{max-width:100%}
+  .modal-body{padding:16px}
+  .det-tabs{padding:0 14px;overflow-x:auto}
+  .det-body{padding:14px 14px 16px}
+}
+
+@media (max-width:420px){
+  .canvas-outer{height:360px}
+  .stat{min-width:33%;border-right:none}
+}
+
+/* Larger, more forgiving tap targets on touch devices specifically
+   (not just narrow screens — a touch laptop at desktop width still
+   benefits from this) */
+@media (hover:none) and (pointer:coarse){
+  .ncard{padding:12px 14px}
+  .zbtn,.obtn,.fbtn{min-height:36px}
+  .det-close,.modal-close{min-height:36px;min-width:36px}
+}
+
+/* ── Accessibility: focus visibility ─────────
+   The interface relies on hover states for a lot of feedback;
+   keyboard/switch users need an equivalent that isn't hover. */
+.ncard:focus-visible,.zbtn:focus-visible,.obtn:focus-visible,
+.fbtn:focus-visible,.dtab:focus-visible,button:focus-visible,
+input:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+}
 </style>
 </head>
 <body>
@@ -423,7 +473,7 @@ body::before{
 </header>
 
 <!-- Stats -->
-<div class="stats" id="stats-bar">
+<div class="stats" id="stats-bar" aria-live="polite">
   <div class="stat"><div class="sv" id="s-cats">13</div><div class="sl">Categories</div></div>
   <div class="stat"><div class="sv" id="s-groups">80+</div><div class="sl">Process Groups</div></div>
   <div class="stat"><div class="sv" id="s-flows">46</div><div class="sl">Integration Flows</div></div>
@@ -437,7 +487,7 @@ body::before{
 <div class="toolbar">
   <div class="search-wrap">
     <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="#a8a29e" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="#a8a29e" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <input id="search" type="text" placeholder="Search processes…" autocomplete="off">
+    <input id="search" type="text" placeholder="Search processes…" autocomplete="off" aria-label="Search processes, categories, and process groups">
   </div>
   <div class="tbar-sep"></div>
   <div class="overlay-group">
@@ -448,10 +498,10 @@ body::before{
   </div>
   <div class="tbar-sep"></div>
   <div class="zoom-group">
-    <button class="zbtn" id="z-out">−</button>
+    <button class="zbtn" id="z-out" aria-label="Zoom out">−</button>
     <span id="zoom-pct">100%</span>
-    <button class="zbtn" id="z-in">+</button>
-    <button class="zbtn" id="z-fit" title="Fit to view" style="font-size:.55rem;width:auto;padding:0 7px">fit</button>
+    <button class="zbtn" id="z-in" aria-label="Zoom in">+</button>
+    <button class="zbtn" id="z-fit" title="Fit to view" aria-label="Fit map to view" style="font-size:.55rem;width:auto;padding:0 7px">fit</button>
   </div>
 </div>
 
@@ -826,6 +876,8 @@ Object.entries(ND).forEach(([id,n],idx)=>{
   const div=document.createElement('div');
   div.className='ncard'+(n.dom==='meta'?' meta':'');
   div.id='nd-'+id;div.dataset.id=id;
+  div.tabIndex=0;div.setAttribute('role','button');
+  div.setAttribute('aria-label',`${n.code} ${n.nm.replace(/\n/g,' ')}, ${n.groups.length} process groups`);
   div.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;animation-delay:${idx*0.05}s`;
   div.style.setProperty('--nc',n.c);div.style.setProperty('--ng',n.g);
 
@@ -849,6 +901,9 @@ Object.entries(ND).forEach(([id,n],idx)=>{
     </div>`;
 
   div.addEventListener('click',e=>{e.stopPropagation();selectNode(id)});
+  div.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();selectNode(id)}
+  });
   div.addEventListener('mouseenter',e=>showTooltip(id,e));
   div.addEventListener('mouseleave',hideTooltip);
   div.addEventListener('mousemove',moveTooltip);
@@ -923,6 +978,72 @@ window.addEventListener('mousemove',e=>{
   clampPan();applyTransform();
 });
 window.addEventListener('mouseup',()=>{dragging=false;outer.classList.remove('drag')});
+
+/* ── Touch support ──────────────────────────
+   Mirrors the mouse handlers above: one finger pans (same as
+   mousedown/mousemove/mouseup), two fingers pinch-zoom (same math
+   as the wheel handler, but driven by finger-distance delta instead
+   of deltaY, and zooming around the pinch midpoint). Without this
+   the canvas was pannable and zoomable with a mouse only — on a
+   phone or tablet there was no way to move around it at all. */
+let pinchStartDist=0,pinchStartScale=1,pinchMidX=0,pinchMidY=0;
+
+function touchDist(t0,t1){
+  return Math.hypot(t1.clientX-t0.clientX,t1.clientY-t0.clientY);
+}
+function touchMid(t0,t1,rect){
+  return {x:(t0.clientX+t1.clientX)/2-rect.left,y:(t0.clientY+t1.clientY)/2-rect.top};
+}
+
+outer.addEventListener('touchstart',e=>{
+  if(e.target.closest('.ncard'))return;
+  if(e.touches.length===1){
+    dragging=true;
+    dragSx=e.touches[0].clientX-panX;dragSy=e.touches[0].clientY-panY;
+    outer.classList.add('drag');
+  }else if(e.touches.length===2){
+    dragging=false;outer.classList.remove('drag');
+    const rect=outer.getBoundingClientRect();
+    pinchStartDist=touchDist(e.touches[0],e.touches[1]);
+    pinchStartScale=scale;
+    const mid=touchMid(e.touches[0],e.touches[1],rect);
+    pinchMidX=mid.x;pinchMidY=mid.y;
+  }
+},{passive:true});
+
+outer.addEventListener('touchmove',e=>{
+  if(e.touches.length===1&&dragging){
+    e.preventDefault();
+    panX=e.touches[0].clientX-dragSx;panY=e.touches[0].clientY-dragSy;
+    clampPan();applyTransform();
+  }else if(e.touches.length===2){
+    e.preventDefault();
+    const dist=touchDist(e.touches[0],e.touches[1]);
+    const oldScale=scale;
+    scale=Math.max(0.3,Math.min(2,pinchStartScale*(dist/pinchStartDist)));
+    panX=pinchMidX-(pinchMidX-panX)*(scale/oldScale);
+    panY=pinchMidY-(pinchMidY-panY)*(scale/oldScale);
+    clampPan();applyTransform();
+  }
+},{passive:false});
+
+outer.addEventListener('touchend',e=>{
+  if(e.touches.length===0){dragging=false;outer.classList.remove('drag')}
+  else if(e.touches.length===1){
+    // Dropped from pinch to single finger — re-anchor drag start
+    dragSx=e.touches[0].clientX-panX;dragSy=e.touches[0].clientY-panY;
+  }
+});
+
+/* Re-clamp on resize/orientation change so a rotated phone or a
+   resized window can't leave the canvas panned out of bounds.
+   Deliberately doesn't reset scale — that would undo a user's
+   manual zoom every time the viewport changes. */
+let resizeT;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeT);
+  resizeT=setTimeout(()=>{clampPan();applyTransform()},150);
+});
 
 document.getElementById('z-in').onclick=()=>{
   scale=Math.min(2,scale*1.15);clampPan();applyTransform(true);
