@@ -67,27 +67,28 @@ reusable intelligence that can be applied to any organizational design challenge
 
 Load detailed taxonomy for specific categories:
 
-| Code | Category                                        | Reference File                    |
-|------|-------------------------------------------------|-----------------------------------|
-| 1.0  | Develop Vision and Strategy                     | references/cat-01-strategy.md     |
-| 2.0  | Develop and Manage Products and Services        | references/cat-02-products.md     |
-| 3.0  | Market and Sell Products and Services           | references/cat-03-market-sell.md  |
-| 4.0  | Deliver Physical Products                       | references/cat-04-deliver-phys.md |
-| 5.0  | Deliver Services                                | references/cat-05-deliver-svc.md  |
-| 6.0  | Manage Customer Service                         | references/cat-06-cx.md           |
-| 7.0  | Develop and Manage Human Capital                | references/cat-07-hcm.md          |
-| 8.0  | Manage Information Technology                   | references/cat-08-it.md           |
-| 9.0  | Manage Financial Resources                      | references/cat-09-finance.md      |
-| 10.0 | Acquire, Construct and Manage Assets            | references/cat-10-assets.md       |
-| 11.0 | Manage Enterprise Risk and Compliance           | references/cat-11-risk.md         |
-| 12.0 | Manage External Relationships                   | references/cat-12-external.md     |
-| 13.0 | Develop and Manage Business Capabilities        | references/cat-13-capabilities.md |
+| Code | Category                                        | Reference File                                    |
+|------|-------------------------------------------------|----------------------------------------------------|
+| 1.0  | Develop Vision and Strategy                     | references/cat-01-strategy.md                       |
+| 2.0  | Develop and Manage Products and Services        | references/cat-02-03-products-market.md             |
+| 3.0  | Market and Sell Products and Services           | references/cat-02-03-products-market.md             |
+| 4.0  | Deliver Physical Products                       | references/cat-04-05-06-delivery-cx.md               |
+| 5.0  | Deliver Services                                | references/cat-04-05-06-delivery-cx.md               |
+| 6.0  | Manage Customer Service                         | references/cat-04-05-06-delivery-cx.md               |
+| 7.0  | Develop and Manage Human Capital                | references/cat-07-08-hcm-it.md                       |
+| 8.0  | Manage Information Technology                   | references/cat-07-08-hcm-it.md                       |
+| 9.0  | Manage Financial Resources                      | references/cat-09-13-finance-risk-capabilities.md     |
+| 10.0 | Acquire, Construct and Manage Assets            | references/cat-09-13-finance-risk-capabilities.md     |
+| 11.0 | Manage Enterprise Risk and Compliance           | references/cat-09-13-finance-risk-capabilities.md     |
+| 12.0 | Manage External Relationships                   | references/cat-09-13-finance-risk-capabilities.md     |
+| 13.0 | Develop and Manage Business Capabilities        | references/cat-09-13-finance-risk-capabilities.md     |
 
 **Cross-Process Integration Map:** references/integration-matrix.md
 **KPI & Metrics Master:**          references/kpis-master.md
 **Automation & AI Map:**           references/ai-automation-map.md
 **Maturity Model:**                references/maturity-model.md
 **Figma Integration:**             references/figma-integration.md
+**GPS Institutional Architecture Cross-Link:** references/gps-integration.md — maps PCF categories onto the GPS 12-entity causal spine (Purpose→Capability→Decision→Resource→Outcome→Learning→Evolution); use when a process assessment needs to also evaluate whether the institution's feedback loop closes, not just whether the process is well-formed.
 **Process Design Templates:**      templates/
 
 ---

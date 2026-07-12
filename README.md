@@ -96,7 +96,9 @@ apqc-pcf-master/
     │   ├── kpis-master.md              # 200+ KPIs with benchmarks
     │   ├── ai-automation-map.md        # Top 20 AI priorities, 3-phase implementation
     │   ├── maturity-model.md           # 5-level model, 5 dimensions, improvement roadmaps
-    │   └── figma-integration.md        # 7 Figma diagram patterns, input/output protocols
+    │   ├── figma-integration.md        # 7 Figma diagram patterns, input/output protocols
+    │   └── gps-integration.md          # Maps PCF's 13 categories onto GPS Institutional
+    │                                   #  Architecture's 12-entity causal spine
     ├── templates/
     │   └── process-templates.md        # 7 templates: SOP, gap analysis, VSM, RACI, etc.
     └── scripts/
